@@ -42,7 +42,7 @@ nav{background:var(--indigo);color:#fff;display:flex;gap:4px;overflow-x:auto;pad
 
 <style>
 .two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px 52px;align-items:start}
-.post{font-size:19px;line-height:2.05;margin-top:22px}.post p{max-width:none;margin-bottom:18px}.s{cursor:pointer;border-radius:4px;padding:3px 1px;border:0;background:none;display:inline;min-height:0;text-align:start;box-decoration-break:clone;-webkit-box-decoration-break:clone}.s:hover{background:#0000000d}.s.now{outline:2px solid var(--maple)}
+.post{font-size:19px;line-height:2.05;margin-top:22px}.post p{max-width:none;margin-bottom:18px}.s{cursor:pointer;border-radius:4px;padding:3px 1px;border:0;background:none;display:inline;min-height:0;text-align:start;box-decoration-break:clone;-webkit-box-decoration-break:clone}.s{touch-action:manipulation;-webkit-tap-highlight-color:transparent}.post{touch-action:manipulation}@media(hover:hover) and (pointer:fine){.s:hover{background:#0000000d}}@media(pointer:coarse){.s{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}#pens button{touch-action:manipulation}.s.now{outline:2px solid var(--maple)}
 .m1{background:light-dark(#fbe08a,#6d5713)}.m2{background:light-dark(#f6b3bf,#7a3644)}.m3{background:light-dark(#bcd9ea,#264b61)}
 .side img{width:100%;border-radius:8px;display:block}details{border-bottom:1.5px solid var(--line);padding:6px 0}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}summary::before{content:"＋";margin-inline-end:8px;color:var(--maple)}details[open]>summary::before{content:"－"}
 .reply{margin-top:12px;font-size:17px;line-height:1.85}.reply b{display:block}
@@ -245,9 +245,12 @@ let pen=1;
 function drawPost(){let k=0;$('post').innerHTML=POST.map(p=>'<p>'+p.map(s=>{const i=k++,m=S.m[i]||0;return `<span class="s m${m}" role="button" tabindex="0" data-s="${i}"${m?` title="${PENS[m]}"`:''}>${s}</span>`}).join('')+'</p>').join('');
  $('pens').innerHTML=[1,2,3].map(i=>`<button data-p="${i}" aria-pressed="${pen===i}"><span class="m${i}" style="width:18px;height:18px;border-radius:4px;margin-inline-end:8px;border:1px solid #2a1a12"></span>${PENS[i]}</button>`).join('');
  $('marks').textContent=[1,2,3].map(i=>PENS[i]+' '+Object.values(S.m).filter(v=>v===i).length+' 句').join('，')}
-const mark=e=>{const s=e.target.closest('.s');if(!s)return;const i=s.dataset.s;if(S.m[i]===pen)delete S.m[i];else S.m[i]=pen;drawPost();save();document.querySelector(`[data-s="${i}"]`).focus({preventScroll:true})};
+/* 只改被點的那一句，不重畫全文；點在行距上時，算給最近的句子 */
+const near=e=>{let b=null,d=15;$('post').querySelectorAll('.s').forEach(s=>{for(const r of s.getClientRects()){const x=Math.max(r.left-e.clientX,0,e.clientX-r.right),y=Math.max(r.top-e.clientY,0,e.clientY-r.bottom),t=Math.hypot(x,y);if(t<d){d=t;b=s}}});return b};
+const counts=()=>$('marks').textContent=[1,2,3].map(i=>PENS[i]+' '+Object.values(S.m).filter(v=>v===i).length+' 句').join('，');
+const mark=e=>{const s=e.target.closest('.s')||(e.type==='click'&&near(e));if(!s)return;const i=s.dataset.s;if(S.m[i]===pen)delete S.m[i];else S.m[i]=pen;const m=S.m[i]||0;s.classList.remove('m0','m1','m2','m3');s.classList.add('m'+m);if(m)s.title=PENS[m];else s.removeAttribute('title');counts();save()};
 $('post').onclick=mark;$('post').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();mark(e)}};
-$('pens').onclick=e=>{const b=e.target.closest('[data-p]');if(b){pen=+b.dataset.p;drawPost()}};
+$('pens').onclick=e=>{const b=e.target.closest('[data-p]');if(b){pen=+b.dataset.p;$('pens').querySelectorAll('[data-p]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.p===pen))}};
 const syn=window.speechSynthesis;let run=0;
 if(!syn)$('tts').parentNode.hidden=true;
 const clr=()=>document.querySelectorAll('.s.now').forEach(x=>x.classList.remove('now'));
