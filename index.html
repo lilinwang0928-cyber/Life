@@ -248,7 +248,9 @@ const paint=e=>{const m=S.m[e.dataset.s]||0;for(const k of[1,2,3])e.classList.to
 const tally=()=>$('marks').textContent=[1,2,3].map(i=>PENS[i]+' '+Object.values(S.m).filter(v=>v===i).length+' 句').join('，');
 const drawPen=()=>document.querySelectorAll('#pens button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===pen));
 function drawPost(){document.querySelectorAll('#post .s').forEach(paint);drawPen();tally()}
-let sv;const mark=e=>{const x=e.target.closest('.s');if(!x)return;const i=x.dataset.s;if(S.m[i]===pen)delete S.m[i];else S.m[i]=pen;paint(x);tally();clearTimeout(sv);sv=setTimeout(save,150)};
+/* 點在句尾空白或行距上時，算給最近的句子 */
+const near=e=>{let b=null,d=15;$('post').querySelectorAll('.s').forEach(s=>{for(const r of s.getClientRects()){const t=Math.hypot(Math.max(r.left-e.clientX,0,e.clientX-r.right),Math.max(r.top-e.clientY,0,e.clientY-r.bottom));if(t<d){d=t;b=s}}});return b};
+let sv;const mark=e=>{const x=e.target.closest('.s')||(e.type==='click'&&near(e));if(!x)return;const i=x.dataset.s;if(S.m[i]===pen)delete S.m[i];else S.m[i]=pen;paint(x);tally();clearTimeout(sv);sv=setTimeout(save,150)};
 $('post').onclick=mark;$('post').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();mark(e)}};
 $('pens').onclick=e=>{const b=e.target.closest('[data-p]');if(b){pen=+b.dataset.p;drawPen()}};
 addEventListener('pagehide',()=>save());
